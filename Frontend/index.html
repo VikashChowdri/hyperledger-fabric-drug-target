@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Target Ledger — Drug Target Identification</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+:root {
+  --paper:     #F7F5EF;
+  --paper2:    #EFEBE0;
+  --ink:       #1A1D29;
+  --ink-soft:  #4A4D5A;
+  --ink-faint: #8B8D96;
+  --rule:      #D8D3C4;
+  --teal:      #0F8B7C;
+  --teal-deep: #0A6358;
+  --teal-pale: #DCEEEA;
+  --amber:     #C8762E;
+  --amber-pale:#F6E8D6;
+  --rust:      #B3492D;
+  --rust-pale: #F5DFD8;
+  --serif: 'Source Serif 4', Georgia, serif;
+  --mono:  'IBM Plex Mono', monospace;
+  --sans:  'IBM Plex Sans', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+::selection { background: var(--teal); color: white; }
+
+/* ══════════════ Masthead ══════════════ */
+.masthead {
+  border-bottom: 3px solid var(--ink);
+  padding: 28px 40px 20px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.masthead-title {
+  font-family: var(--serif);
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.masthead-title .mark { color: var(--teal); }
+.masthead-sub {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink-faint);
+  margin-top: 4px;
+  letter-spacing: 0.02em;
+}
+.masthead-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.dot.live { background: var(--teal); box-shadow: 0 0 0 3px var(--teal-pale); }
+.dot.down { background: var(--rust); box-shadow: 0 0 0 3px var(--rust-pale); }
+.dot.checking { background: var(--amber); box-shadow: 0 0 0 3px var(--amber-pale); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* ══════════════ Nav strip ══════════════ */
+.nav-strip {
+  display: flex;
+  border-bottom: 1px solid var(--rule);
+  padding: 0 40px;
+  background: var(--paper2);
+}
+.nav-tab {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  padding: 13px 22px;
+  cursor: pointer;
+  color: var(--ink-faint);
+  border-bottom: 3px solid transparent;
+  background: none;
+  border-top: none; border-left: none; border-right: none;
+  transition: color 0.15s;
+}
+.nav-tab:hover { color: var(--ink); }
+.nav-tab.active { color: var(--ink); border-bottom-color: var(--teal); font-weight: 600; }
+.nav-tab .count {
+  display: inline-block;
+  margin-left: 6px;
+  background: var(--amber);
+  color: white;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 9px;
+}
+
+/* ══════════════ Org switch ══════════════ */
+.org-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 40px;
+  border-bottom: 1px solid var(--rule);
+}
+.org-strip-label { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.08em; }
+.org-pill {
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 7px 16px;
+  border: 1.5px solid var(--rule);
+  border-radius: 20px;
+  background: var(--paper);
+  cursor: pointer;
+  color: var(--ink-soft);
+  transition: all 0.15s;
+}
+.org-pill.active.org1 { border-color: var(--teal); background: var(--teal-pale); color: var(--teal-deep); font-weight: 600; }
+.org-pill.active.org2 { border-color: var(--amber); background: var(--amber-pale); color: #8A5420; font-weight: 600; }
+
+/* ══════════════ Main ══════════════ */
+.main { padding: 32px 40px 60px; max-width: 1280px; margin: 0 auto; }
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.section-title { font-family: var(--serif); font-size: 26px; font-weight: 600; }
+.section-desc { font-family: var(--sans); font-size: 14px; color: var(--ink-faint); margin-top: 4px; }
+
+/* ══════════════ Connection banner ══════════════ */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 4px;
+  margin-bottom: 24px;
+  font-size: 14px;
+  font-family: var(--mono);
+}
+.banner.warn { background: var(--amber-pale); border-left: 4px solid var(--amber); color: #6B4419; }
+.banner.error { background: var(--rust-pale); border-left: 4px solid var(--rust); color: #7A2E1B; }
+.banner.ok { background: var(--teal-pale); border-left: 4px solid var(--teal); color: var(--teal-deep); }
+.banner code { background: rgba(0,0,0,0.06); padding: 1px 5px; border-radius: 3px; }
+.banner-retry {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+  white-space: nowrap;
+  background: none; border: none; color: inherit;
+}
+
+/* ══════════════ Stat row ══════════════ */
+.stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin-bottom: 28px; }
+.stat-cell { background: var(--paper); padding: 18px 22px; }
+.stat-num { font-family: var(--serif); font-size: 32px; font-weight: 600; line-height: 1; }
+.stat-num.amber { color: var(--amber); }
+.stat-num.teal { color: var(--teal); }
+.stat-num.rust { color: var(--rust); }
+.stat-lbl { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 6px; }
+
+/* ══════════════ Ledger table ══════════════ */
+.ledger { border: 1px solid var(--rule); background: var(--paper); }
+.ledger-toolbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--rule); gap: 12px; flex-wrap: wrap; }
+.search-box {
+  font-family: var(--mono);
+  font-size: 13px;
+  border: 1px solid var(--rule);
+  background: var(--paper2);
+  padding: 8px 14px;
+  border-radius: 3px;
+  width: 240px;
+  outline: none;
+  color: var(--ink);
+}
+.search-box:focus { border-color: var(--teal); }
+.search-box::placeholder { color: var(--ink-faint); }
+
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-faint);
+  padding: 10px 16px;
+  border-bottom: 1.5px solid var(--ink);
+  font-weight: 500;
+}
+tbody tr { border-bottom: 1px solid var(--rule); transition: background 0.1s; }
+tbody tr:hover { background: var(--paper2); }
+td { padding: 13px 16px; font-size: 14px; vertical-align: middle; }
+.id-cell { font-family: var(--mono); color: var(--teal-deep); font-weight: 600; font-size: 13px; }
+.protein-cell { font-family: var(--serif); font-weight: 600; font-size: 15px; }
+.gene-pill { font-family: var(--mono); font-size: 12px; background: var(--paper2); border: 1px solid var(--rule); padding: 2px 8px; border-radius: 3px; }
+
+.status-chip { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 12px; padding: 3px 10px; border-radius: 3px; font-weight: 500; }
+.status-chip.Validated { background: var(--teal-pale); color: var(--teal-deep); }
+.status-chip.Pending { background: var(--amber-pale); color: #8A5420; }
+.status-chip.Rejected { background: var(--rust-pale); color: #7A2E1B; }
+
+.conf-track { width: 64px; height: 4px; background: var(--rule); border-radius: 2px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 8px; }
+.conf-fill { height: 100%; border-radius: 2px; }
+.conf-num { font-family: var(--mono); font-size: 13px; }
+
+.icon-btn { background: none; border: 1px solid var(--rule); border-radius: 3px; padding: 5px 10px; font-family: var(--mono); font-size: 12px; cursor: pointer; color: var(--ink-soft); }
+.icon-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+.empty-state { text-align: center; padding: 70px 20px; color: var(--ink-faint); font-family: var(--mono); font-size: 13px; }
+.loading-state { text-align: center; padding: 70px 20px; color: var(--ink-faint); font-family: var(--mono); font-size: 13px; }
+
+/* ══════════════ Form ══════════════ */
+.lab-form { max-width: 640px; border: 1px solid var(--rule); background: var(--paper); padding: 32px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; }
+.field.full { grid-column: 1 / -1; }
+.field label { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-faint); }
+.field input, .field select {
+  font-family: var(--sans);
+  font-size: 15px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--rule);
+  border-radius: 3px;
+  background: var(--paper2);
+  outline: none;
+  color: var(--ink);
+}
+.field input:focus, .field select:focus { border-color: var(--teal); background: var(--paper); }
+.field .hint { font-family: var(--sans); font-size: 12px; color: var(--ink-faint); }
+
+.btn {
+  font-family: var(--mono);
+  font-size: 14px;
+  padding: 11px 22px;
+  border-radius: 3px;
+  cursor: pointer;
+  border: none;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  transition: all 0.15s;
+}
+.btn-submit { background: var(--ink); color: var(--paper); }
+.btn-submit:hover { background: var(--teal-deep); }
+.btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-ghost { background: transparent; border: 1.5px solid var(--rule); color: var(--ink-soft); }
+.btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
+.form-actions { display: flex; gap: 12px; margin-top: 6px; }
+
+.locked-panel {
+  border: 1px dashed var(--rule);
+  padding: 50px 30px;
+  text-align: center;
+  font-family: var(--mono);
+  color: var(--ink-faint);
+  font-size: 14px;
+  max-width: 640px;
+}
+.locked-panel .big { font-size: 28px; margin-bottom: 12px; }
+
+/* ══════════════ Validation cards ══════════════ */
+.queue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.queue-card { border: 1px solid var(--rule); background: var(--paper); padding: 20px; }
+.queue-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.queue-id { font-family: var(--mono); font-size: 12px; color: var(--teal-deep); }
+.queue-protein { font-family: var(--serif); font-size: 19px; font-weight: 600; margin-top: 2px; }
+.queue-fields { display: flex; flex-direction: column; gap: 9px; margin-bottom: 18px; font-size: 14px; }
+.queue-field-row { display: flex; justify-content: space-between; }
+.queue-field-row .k { color: var(--ink-faint); font-family: var(--mono); font-size: 12px; }
+.queue-field-row .v { font-weight: 500; }
+.queue-actions { display: flex; gap: 10px; }
+.btn-approve { flex: 1; background: var(--teal-pale); color: var(--teal-deep); border: 1.5px solid var(--teal); font-family: var(--mono); font-size: 13px; padding: 9px; border-radius: 3px; cursor: pointer; font-weight: 600; }
+.btn-approve:hover { background: var(--teal); color: white; }
+.btn-reject { flex: 1; background: var(--rust-pale); color: #7A2E1B; border: 1.5px solid var(--rust); font-family: var(--mono); font-size: 13px; padding: 9px; border-radius: 3px; cursor: pointer; font-weight: 600; }
+.btn-reject:hover { background: var(--rust); color: white; }
+
+/* ══════════════ History modal ══════════════ */
+.overlay { position: fixed; inset: 0; background: rgba(26,29,41,0.55); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 20px; }
+.modal { background: var(--paper); border: 1px solid var(--ink); width: 540px; max-width: 100%; max-height: 82vh; overflow-y: auto; padding: 28px; }
+.modal-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+.modal-title { font-family: var(--serif); font-size: 22px; font-weight: 600; }
+.modal-sub { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); margin-bottom: 22px; }
+.modal-close { background: none; border: none; font-family: var(--mono); cursor: pointer; font-size: 13px; color: var(--ink-faint); }
+.modal-close:hover { color: var(--ink); }
+
+.chain-item { position: relative; padding-left: 26px; padding-bottom: 22px; border-left: 1.5px solid var(--rule); margin-left: 6px; }
+.chain-item:last-child { border-left-color: transparent; padding-bottom: 0; }
+.chain-node { position: absolute; left: -6.5px; top: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--teal); border: 2px solid var(--paper); }
+.chain-node.del { background: var(--rust); }
+.chain-when { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); }
+.chain-action { font-family: var(--serif); font-weight: 600; font-size: 15px; margin: 2px 0 4px; }
+.chain-meta { font-size: 13px; color: var(--ink-soft); }
+.chain-tx { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); margin-top: 4px; word-break: break-all; }
+
+/* ══════════════ Toast ══════════════ */
+.toast-stack { position: fixed; bottom: 22px; right: 22px; display: flex; flex-direction: column; gap: 8px; z-index: 100; }
+.toast { font-family: var(--mono); font-size: 13px; padding: 12px 18px; border-radius: 3px; max-width: 320px; animation: rise 0.2s ease; border-left: 4px solid; }
+.toast.success { background: var(--teal-pale); color: var(--teal-deep); border-color: var(--teal); }
+.toast.error { background: var(--rust-pale); color: #7A2E1B; border-color: var(--rust); }
+@keyframes rise { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+@media (max-width: 720px) {
+  .main, .masthead, .org-strip, .nav-strip { padding-left: 18px; padding-right: 18px; }
+  .stat-row { grid-template-columns: 1fr 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  table { font-size: 13px; }
+}
+
+/* ══════════════ Identity / Wallet system ══════════════ */
+.id-strip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 40px;
+  border-bottom: 1px solid var(--rule);
+  flex-wrap: wrap;
+}
+.id-strip-label { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.08em; }
+
+.identity-slot {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 7px 14px 7px 10px;
+  border: 1.5px solid var(--rule);
+  border-radius: 20px;
+  background: var(--paper);
+  cursor: pointer;
+  color: var(--ink-soft);
+  transition: all 0.15s;
+}
+.identity-slot:hover { border-color: var(--ink-faint); }
+.identity-slot.signed-in.org1 { border-color: var(--teal); background: var(--teal-pale); color: var(--teal-deep); font-weight: 600; }
+.identity-slot.signed-in.org2 { border-color: var(--amber); background: var(--amber-pale); color: #8A5420; font-weight: 600; }
+.identity-slot .lockicon { font-size: 13px; }
+.identity-slot .sign-out {
+  margin-left: 2px;
+  background: none; border: none; cursor: pointer;
+  font-family: var(--mono); font-size: 14px;
+  color: inherit; opacity: 0.6; line-height: 1;
+}
+.identity-slot .sign-out:hover { opacity: 1; }
+
+.active-as {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+.active-as strong { color: var(--ink); }
+
+/* Wallet modal */
+.wallet-modal { background: var(--paper); border: 1px solid var(--ink); width: 460px; max-width: 100%; padding: 30px; }
+.wallet-head { margin-bottom: 22px; }
+.wallet-title { font-family: var(--serif); font-size: 22px; font-weight: 600; }
+.wallet-sub { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); margin-top: 4px; }
+
+.cred-step {
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 13px;
+  transition: all 0.15s;
+}
+.cred-step.done { border-color: var(--teal); background: var(--teal-pale); }
+.cred-step.pending { color: var(--ink-faint); }
+.cred-step .step-icon {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--rule);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; flex-shrink: 0;
+  background: var(--paper);
+}
+.cred-step.done .step-icon { border-color: var(--teal); background: var(--teal); color: white; }
+.cred-step .step-text { flex: 1; }
+.cred-step .step-detail { font-size: 11px; color: var(--ink-faint); margin-top: 2px; }
+.cred-step.done .step-detail { color: var(--teal-deep); }
+
+.cred-action {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 3px;
+  border: 1.5px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  cursor: pointer;
+}
+.cred-action:hover { background: var(--teal-deep); border-color: var(--teal-deep); }
+.cred-action:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.fingerprint {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+  background: var(--paper2);
+  padding: 8px 10px;
+  border-radius: 3px;
+  margin-top: 14px;
+  word-break: break-all;
+  border: 1px dashed var(--rule);
+}
+.fingerprint .fp-label { color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.06em; font-size: 10px; display: block; margin-bottom: 4px; }
+
+.wallet-org-pick { display: flex; gap: 10px; margin-bottom: 22px; }
+.wallet-org-btn {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 12px;
+  border: 1.5px solid var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  cursor: pointer;
+  text-align: left;
+}
+.wallet-org-btn .wob-name { font-weight: 600; display: block; }
+.wallet-org-btn .wob-role { font-size: 11px; color: var(--ink-faint); }
+.wallet-org-btn.selected.org1 { border-color: var(--teal); background: var(--teal-pale); }
+.wallet-org-btn.selected.org2 { border-color: var(--amber); background: var(--amber-pale); }
+
+.wallet-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; }
+.wallet-cancel { background: none; border: none; font-family: var(--mono); font-size: 12px; color: var(--ink-faint); cursor: pointer; }
+.wallet-cancel:hover { color: var(--ink); }
+
+.access-denied-panel {
+  border: 1px dashed var(--rust);
+  background: var(--rust-pale);
+  padding: 50px 30px;
+  text-align: center;
+  font-family: var(--mono);
+  color: #7A2E1B;
+  font-size: 14px;
+  max-width: 640px;
+}
+.access-denied-panel .big { font-size: 28px; margin-bottom: 12px; }
+.access-denied-panel button { margin-top: 18px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+const API = 'http://localhost:3000';
+
+const SEED = [
+  { targetID:'T001', proteinName:'EGFR',    geneSymbol:'EGFR',   disease:'Lung Cancer',                       confidenceScore:0.94, modelUsed:'RandomForest',  predictedBy:'Org1MSP', status:'Validated',  timestamp:'2026-01-10T08:00:00Z' },
+  { targetID:'T002', proteinName:'TNF',     geneSymbol:'TNF',    disease:'Rheumatoid Arthritis',               confidenceScore:0.88, modelUsed:'XGBoost',       predictedBy:'Org1MSP', status:'Validated',  timestamp:'2026-01-11T09:00:00Z' },
+  { targetID:'T003', proteinName:'APOE',    geneSymbol:'APOE',   disease:"Alzheimer's Disease",                confidenceScore:0.76, modelUsed:'DeepLearning',  predictedBy:'Org1MSP', status:'Pending',    timestamp:'2026-01-12T10:00:00Z' },
+  { targetID:'T004', proteinName:'HER2',    geneSymbol:'ERBB2',  disease:'Breast Cancer',                      confidenceScore:0.91, modelUsed:'NeuralNetwork', predictedBy:'Org1MSP', status:'Validated',  timestamp:'2026-01-13T11:00:00Z' },
+  { targetID:'T005', proteinName:'BCR-ABL', geneSymbol:'ABL1',   disease:'Chronic Myeloid Leukemia',           confidenceScore:0.93, modelUsed:'SVM',           predictedBy:'Org2MSP', status:'Validated',  timestamp:'2026-01-14T12:00:00Z' },
+  { targetID:'T006', proteinName:'PD-L1',   geneSymbol:'CD274',  disease:'Melanoma',                           confidenceScore:0.89, modelUsed:'RandomForest',  predictedBy:'Org1MSP', status:'Pending',    timestamp:'2026-01-15T08:30:00Z' },
+  { targetID:'T007', proteinName:'VEGFR2',  geneSymbol:'KDR',    disease:'Colorectal Cancer',                  confidenceScore:0.82, modelUsed:'XGBoost',       predictedBy:'Org1MSP', status:'Pending',    timestamp:'2026-01-16T09:15:00Z' },
+  { targetID:'T008', proteinName:'BRAF',    geneSymbol:'BRAF',   disease:'Thyroid Cancer',                     confidenceScore:0.87, modelUsed:'DeepLearning',  predictedBy:'Org2MSP', status:'Validated',  timestamp:'2026-01-17T10:45:00Z' },
+  { targetID:'T009', proteinName:'CDK4',    geneSymbol:'CDK4',   disease:'Glioblastoma',                       confidenceScore:0.79, modelUsed:'NeuralNetwork', predictedBy:'Org1MSP', status:'Rejected',   timestamp:'2026-01-18T11:00:00Z' },
+  { targetID:'T010', proteinName:'JAK2',    geneSymbol:'JAK2',   disease:'Myelofibrosis',                      confidenceScore:0.85, modelUsed:'RandomForest',  predictedBy:'Org1MSP', status:'Validated',  timestamp:'2026-01-19T13:00:00Z' },
+  { targetID:'T011', proteinName:'ALK',     geneSymbol:'ALK',    disease:'Non-Small Cell Lung Cancer',         confidenceScore:0.90, modelUsed:'XGBoost',       predictedBy:'Org2MSP', status:'Validated',  timestamp:'2026-01-20T08:00:00Z' },
+  { targetID:'T012', proteinName:'IDH1',    geneSymbol:'IDH1',   disease:'Acute Myeloid Leukemia',             confidenceScore:0.83, modelUsed:'SVM',           predictedBy:'Org1MSP', status:'Pending',    timestamp:'2026-01-21T09:00:00Z' },
+  { targetID:'T013', proteinName:'FLT3',    geneSymbol:'FLT3',   disease:'Acute Myeloid Leukemia',             confidenceScore:0.86, modelUsed:'DeepLearning',  predictedBy:'Org1MSP', status:'Pending',    timestamp:'2026-01-22T10:00:00Z' },
+  { targetID:'T014', proteinName:'PARP1',   geneSymbol:'PARP1',  disease:'Ovarian Cancer',                     confidenceScore:0.92, modelUsed:'NeuralNetwork', predictedBy:'Org2MSP', status:'Validated',  timestamp:'2026-01-23T11:00:00Z' },
+  { targetID:'T015', proteinName:'AR',      geneSymbol:'AR',     disease:'Prostate Cancer',                    confidenceScore:0.88, modelUsed:'RandomForest',  predictedBy:'Org1MSP', status:'Validated',  timestamp:'2026-01-24T12:00:00Z' },
+  { targetID:'T016', proteinName:'mTOR',    geneSymbol:'MTOR',   disease:'Renal Cell Carcinoma',               confidenceScore:0.81, modelUsed:'XGBoost',       predictedBy:'Org1MSP', status:'Pending',    timestamp:'2026-01-25T08:00:00Z' },
+  { targetID:'T017', proteinName:'BTK',     geneSymbol:'BTK',    disease:"Waldenstrom Macroglobulinemia",      confidenceScore:0.87, modelUsed:'SVM',           predictedBy:'Org2MSP', status:'Validated',  timestamp:'2026-01-26T09:00:00Z' },
+  { targetID:'T018', proteinName:'SMO',     geneSymbol:'SMO',    disease:'Basal Cell Carcinoma',               confidenceScore:0.78, modelUsed:'DeepLearning',  predictedBy:'Org1MSP', status:'Rejected',   timestamp:'2026-01-27T10:00:00Z' },
+  { targetID:'T019', proteinName:'CDK9',    geneSymbol:'CDK9',   disease:'Diffuse Large B-cell Lymphoma',      confidenceScore:0.80, modelUsed:'NeuralNetwork', predictedBy:'Org1MSP', status:'Pending',    timestamp:'2026-01-28T11:00:00Z' },
+  { targetID:'T020', proteinName:'RET',     geneSymbol:'RET',    disease:'Medullary Thyroid Cancer',           confidenceScore:0.95, modelUsed:'RandomForest',  predictedBy:'Org2MSP', status:'Validated',  timestamp:'2026-01-29T12:00:00Z' },
+];
+
+function confColor(v) {
+  if (v >= 0.9) return '#0F8B7C';
+  if (v >= 0.8) return '#1D7DBF';
+  if (v >= 0.7) return '#C8762E';
+  return '#B3492D';
+}
+
+// ── Simulated PKI material per org (mirrors what connect.js actually loads) ──
+const CRYPTO_PROFILES = {
+  Org1: {
+    mspId: 'Org1MSP',
+    role: 'Researcher',
+    user: 'User1@org1.example.com',
+    certPath: 'org1.example.com/users/User1@org1.example.com/msp/signcerts/cert.pem',
+    keyPath: 'org1.example.com/users/User1@org1.example.com/msp/keystore/',
+    caPath: 'org1.example.com/peers/peer0.org1.example.com/tls/ca.crt',
+  },
+  Org2: {
+    mspId: 'Org2MSP',
+    role: 'Validator',
+    user: 'User1@org2.example.com',
+    certPath: 'org2.example.com/users/User1@org2.example.com/msp/signcerts/cert.pem',
+    keyPath: 'org2.example.com/users/User1@org2.example.com/msp/keystore/',
+    caPath: 'org2.example.com/peers/peer0.org2.example.com/tls/ca.crt',
+  },
+};
+
+function fakeFingerprint(seed) {
+  // deterministic-looking hex fingerprint for display purposes
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  const hex = (h.toString(16) + Date.now().toString(16)).padEnd(40, '0').slice(0, 40);
+  return hex.match(/.{1,4}/g).join(':');
+}
+
+function timeAgo(iso) {
+  try {
+    const d = new Date(iso);
+    return d.toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' });
+  } catch { return iso; }
+}
+
+function StatusChip({ status }) {
+  return <span className={`status-chip ${status}`}>{status}</span>;
+}
+
+function ConfBar({ value }) {
+  return (
+    <span>
+      <span className="conf-track"><span className="conf-fill" style={{ width:`${value*100}%`, background: confColor(value) }}/></span>
+      <span className="conf-num">{(value*100).toFixed(0)}%</span>
+    </span>
+  );
+}
+
+function App() {
+  const [page, setPage] = useState('ledger');
+  const [identities, setIdentities] = useState({}); // { Org1: {mspId, fingerprint, signedAt}, Org2: {...} }
+  const [activeOrg, setActiveOrg] = useState(null);
+  const [walletOpen, setWalletOpen] = useState(false);
+  const [targets, setTargets] = useState([]);
+  const [connStatus, setConnStatus] = useState('checking');
+  const [connError, setConnError] = useState('');
+  const [usingDemo, setUsingDemo] = useState(false);
+  const [search, setSearch] = useState('');
+  const [historyTarget, setHistoryTarget] = useState(null);
+  const [toasts, setToasts] = useState([]);
+  const pollRef = useRef(null);
+
+  const org = activeOrg; // alias kept for downstream components
+
+  const toast = useCallback((msg, type='success') => {
+    const id = Date.now() + Math.random();
+    setToasts(t => [...t, { id, msg, type }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3800);
+  }, []);
+
+  const normalize = (data) => {
+    if (!Array.isArray(data)) return [];
+    return data.map(d => d.record ? d.record : d);
+  };
+
+  const loadTargets = useCallback(async (silent) => {
+    if (!silent) setConnStatus('checking');
+    try {
+      const res = await fetch(`${API}/api/targets`, { signal: AbortSignal.timeout(5000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const list = normalize(data);
+      setConnStatus('live');
+      setConnError('');
+      setUsingDemo(false);
+      setTargets(list.length > 0 ? list : []);
+    } catch (err) {
+      setConnStatus('down');
+      setConnError(err.message || 'Connection failed');
+      setUsingDemo(true);
+      setTargets(prev => prev.length ? prev : SEED);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTargets(false);
+    pollRef.current = setInterval(() => loadTargets(true), 8000);
+    return () => clearInterval(pollRef.current);
+  }, [loadTargets]);
+
+  const signIn = useCallback((orgKey, identity) => {
+    setIdentities(prev => ({ ...prev, [orgKey]: identity }));
+    setActiveOrg(orgKey);
+    setWalletOpen(false);
+    toast(`Signed in as ${identity.mspId} (${CRYPTO_PROFILES[orgKey].user})`);
+  }, []);
+
+  const signOut = useCallback((orgKey) => {
+    setIdentities(prev => { const n = { ...prev }; delete n[orgKey]; return n; });
+    if (activeOrg === orgKey) setActiveOrg(null);
+    toast(`Signed out of ${orgKey}MSP`, 'error');
+  }, [activeOrg]);
+
+  const switchActive = useCallback((orgKey) => {
+    if (identities[orgKey]) setActiveOrg(orgKey);
+    else setWalletOpen(true);
+  }, [identities]);
+
+  const addTarget = async (form) => {
+    if (!activeOrg || !identities[activeOrg]) {
+      toast('Sign in with an identity before submitting', 'error'); return;
+    }
+    if (connStatus !== 'live') {
+      setTargets(prev => [...prev, { ...form, predictedBy: identities[activeOrg].mspId, status:'Pending', timestamp: new Date().toISOString() }]);
+      toast(`${form.targetID} added locally — API offline`, 'error');
+      return;
+    }
+    try {
+      const res = await fetch(`${API}/api/targets`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(form) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+      toast(`${form.targetID} written to ledger as ${identities[activeOrg].mspId}`);
+      loadTargets(true);
+    } catch (err) {
+      toast(`Failed: ${err.message}`, 'error');
+    }
+  };
+
+  const updateStatus = async (targetID, status) => {
+    if (!activeOrg || !identities[activeOrg]) {
+      toast('Sign in with an identity before validating', 'error'); return;
+    }
+    if (connStatus !== 'live') {
+      setTargets(prev => prev.map(t => t.targetID === targetID ? { ...t, status } : t));
+      toast(`${targetID} → ${status} (offline)`, 'error');
+      return;
+    }
+    try {
+      const res = await fetch(`${API}/api/targets/${targetID}/status`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ status }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+      toast(`${targetID} marked ${status} by ${identities[activeOrg].mspId}`);
+      loadTargets(true);
+    } catch (err) {
+      toast(`Failed: ${err.message}`, 'error');
+    }
+  };
+
+  const filtered = targets.filter(t =>
+    !search || [t.targetID, t.proteinName, t.disease, t.geneSymbol].some(f => f?.toLowerCase().includes(search.toLowerCase()))
+  );
+  const pending = targets.filter(t => t.status === 'Pending');
+  const stats = {
+    total: targets.length,
+    validated: targets.filter(t => t.status === 'Validated').length,
+    pending: targets.filter(t => t.status === 'Pending').length,
+    rejected: targets.filter(t => t.status === 'Rejected').length,
+  };
+
+  return (
+    <div>
+      <header className="masthead">
+        <div>
+          <div className="masthead-title"><span className="mark">⬡</span> Target Ledger</div>
+          <div className="masthead-sub">drug target identification — fabric test network</div>
+        </div>
+        <div className="masthead-status">
+          <span className={`dot ${connStatus === 'live' ? 'live' : connStatus === 'checking' ? 'checking' : 'down'}`}></span>
+          {connStatus === 'live' && <span>connected · localhost:3000</span>}
+          {connStatus === 'checking' && <span>checking connection…</span>}
+          {connStatus === 'down' && <span>API unreachable</span>}
+        </div>
+      </header>
+
+      <nav className="nav-strip">
+        <button className={`nav-tab ${page==='ledger'?'active':''}`} onClick={() => setPage('ledger')}>LEDGER</button>
+        <button className={`nav-tab ${page==='add'?'active':''}`} onClick={() => setPage('add')}>SUBMIT TARGET</button>
+        <button className={`nav-tab ${page==='validate'?'active':''}`} onClick={() => setPage('validate')}>
+          VALIDATE {stats.pending > 0 && <span className="count">{stats.pending}</span>}
+        </button>
+      </nav>
+
+      <div className="id-strip">
+        <span className="id-strip-label">Identity wallet</span>
+        {['Org1', 'Org2'].map(orgKey => {
+          const signedIn = !!identities[orgKey];
+          const cls = orgKey === 'Org1' ? 'org1' : 'org2';
+          return (
+            <div
+              key={orgKey}
+              className={`identity-slot ${signedIn ? 'signed-in ' + cls : ''}`}
+              onClick={() => switchActive(orgKey)}
+            >
+              <span className="lockicon">{signedIn ? '🔓' : '🔒'}</span>
+              <span>{signedIn ? identities[orgKey].mspId : `${orgKey}MSP — not signed in`}</span>
+              {signedIn && (
+                <button className="sign-out" onClick={(e) => { e.stopPropagation(); signOut(orgKey); }} title="Sign out">✕</button>
+              )}
+            </div>
+          );
+        })}
+        <span className="active-as">
+          {activeOrg ? <>acting as <strong>{identities[activeOrg]?.mspId}</strong> ({CRYPTO_PROFILES[activeOrg].role})</> : 'no active identity'}
+        </span>
+      </div>
+
+      <main className="main">
+        {connStatus === 'down' && (
+          <div className="banner error">
+            <span>⛒</span>
+            <span>Cannot reach API at <code>{API}</code> — {connError}. Showing {usingDemo ? 'demo data' : 'last known data'}. Make sure <code>npm start</code> is running in <code>Application/</code>.</span>
+            <button className="banner-retry" onClick={() => loadTargets(false)}>retry now</button>
+          </div>
+        )}
+        {connStatus === 'live' && usingDemo === false && targets.length === 0 && (
+          <div className="banner warn">
+            <span>⚠</span>
+            <span>Connected, but the ledger is empty. Run <code>seed-data.sh</code> to populate it.</span>
+          </div>
+        )}
+
+        {page === 'ledger' && (
+          <LedgerPage stats={stats} targets={filtered} search={search} setSearch={setSearch} connStatus={connStatus} onRefresh={() => loadTargets(false)} onHistory={setHistoryTarget} />
+        )}
+        {page === 'add' && <AddPage org={activeOrg} identity={activeOrg ? identities[activeOrg] : null} onAdd={addTarget} onRequestSignIn={() => setWalletOpen(true)} toast={toast} />}
+        {page === 'validate' && <ValidatePage org={activeOrg} identity={activeOrg ? identities[activeOrg] : null} targets={pending} onUpdate={updateStatus} onRequestSignIn={() => setWalletOpen(true)} />}
+      </main>
+
+      {historyTarget && <HistoryModal target={historyTarget} connStatus={connStatus} onClose={() => setHistoryTarget(null)} />}
+      {walletOpen && <WalletModal identities={identities} onSignIn={signIn} onClose={() => setWalletOpen(false)} />}
+
+      <div className="toast-stack">
+        {toasts.map(t => <div key={t.id} className={`toast ${t.type}`}>{t.msg}</div>)}
+      </div>
+    </div>
+  );
+}
+
+function LedgerPage({ stats, targets, search, setSearch, connStatus, onRefresh, onHistory }) {
+  return (
+    <>
+      <div className="section-head">
+        <div>
+          <div className="section-title">Ledger</div>
+          <div className="section-desc">Drug targets recorded on the Fabric blockchain</div>
+        </div>
+        <button className="btn btn-ghost" onClick={onRefresh}>↻ refresh</button>
+      </div>
+
+      <div className="stat-row">
+        <div className="stat-cell"><div className="stat-num">{stats.total}</div><div className="stat-lbl">Total targets</div></div>
+        <div className="stat-cell"><div className="stat-num teal">{stats.validated}</div><div className="stat-lbl">Validated</div></div>
+        <div className="stat-cell"><div className="stat-num amber">{stats.pending}</div><div className="stat-lbl">Pending</div></div>
+        <div className="stat-cell"><div className="stat-num rust">{stats.rejected}</div><div className="stat-lbl">Rejected</div></div>
+      </div>
+
+      <div className="ledger">
+        <div className="ledger-toolbar">
+          <span style={{fontFamily:'var(--mono)', fontSize:13, color:'var(--ink-faint)'}}>{targets.length} record{targets.length !== 1 ? 's' : ''}</span>
+          <input className="search-box" placeholder="search id, protein, disease…" value={search} onChange={e => setSearch(e.target.value)} />
+        </div>
+        {connStatus === 'checking' ? (
+          <div className="loading-state">reading ledger…</div>
+        ) : targets.length === 0 ? (
+          <div className="empty-state">no targets match</div>
+        ) : (
+          <table>
+            <thead><tr>
+              <th>Target</th><th>Protein</th><th>Gene</th><th>Disease</th><th>Confidence</th><th>Model</th><th>Org</th><th>Status</th><th></th>
+            </tr></thead>
+            <tbody>
+              {targets.map(t => (
+                <tr key={t.targetID}>
+                  <td className="id-cell">{t.targetID}</td>
+                  <td className="protein-cell">{t.proteinName}</td>
+                  <td><span className="gene-pill">{t.geneSymbol}</span></td>
+                  <td style={{maxWidth:180}}>{t.disease}</td>
+                  <td><ConfBar value={t.confidenceScore} /></td>
+                  <td style={{color:'var(--ink-faint)', fontSize:13}}>{t.modelUsed}</td>
+                  <td style={{fontFamily:'var(--mono)', fontSize:11, color: t.predictedBy==='Org1MSP' ? 'var(--teal-deep)' : '#8A5420'}}>{t.predictedBy}</td>
+                  <td><StatusChip status={t.status} /></td>
+                  <td><button className="icon-btn" onClick={() => onHistory(t)}>history</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  );
+}
+
+function AddPage({ org, identity, onAdd, onRequestSignIn, toast }) {
+  const [form, setForm] = useState({ targetID:'', proteinName:'', geneSymbol:'', disease:'', confidenceScore:'', modelUsed:'RandomForest' });
+  const [busy, setBusy] = useState(false);
+  const set = (k,v) => setForm(f => ({...f, [k]:v}));
+
+  if (!identity) {
+    return (
+      <>
+        <div className="section-head"><div><div className="section-title">Submit target</div><div className="section-desc">Org1 researchers record new ML predictions here</div></div></div>
+        <div className="locked-panel">
+          <div className="big">🔒</div>
+          No identity loaded.<br/>Load Org1MSP credentials in the wallet to continue.
+          <div><button className="cred-action" style={{marginTop:18}} onClick={onRequestSignIn}>open wallet</button></div>
+        </div>
+      </>
+    );
+  }
+
+  if (org !== 'Org1') {
+    return (
+      <>
+        <div className="section-head"><div><div className="section-title">Submit target</div><div className="section-desc">Org1 researchers record new ML predictions here</div></div></div>
+        <div className="access-denied-panel">
+          <div className="big">⛒</div>
+          Signed in as <strong>{identity.mspId}</strong> — this MSP cannot submit targets.<br/>
+          Only Org1MSP holds write permission on <code style={{fontFamily:'var(--mono)'}}>StoreTarget</code>.
+        </div>
+      </>
+    );
+  }
+
+  const submit = async () => {
+    if (!form.targetID || !form.proteinName || !form.geneSymbol || !form.disease || form.confidenceScore === '') {
+      toast('All fields are required', 'error'); return;
+    }
+    const score = parseFloat(form.confidenceScore);
+    if (isNaN(score) || score < 0 || score > 1) { toast('Confidence must be between 0 and 1', 'error'); return; }
+    setBusy(true);
+    await onAdd({ ...form, confidenceScore: score });
+    setForm({ targetID:'', proteinName:'', geneSymbol:'', disease:'', confidenceScore:'', modelUsed:'RandomForest' });
+    setBusy(false);
+  };
+
+  return (
+    <>
+      <div className="section-head"><div><div className="section-title">Submit target</div><div className="section-desc">Record a new ML-predicted drug target on the ledger</div></div></div>
+      <div className="lab-form">
+        <div className="banner ok" style={{marginBottom:24}}>
+          <span>🔓</span>
+          <span>Signing as <code>{identity.mspId}</code> · fingerprint <code>{identity.fingerprint.slice(0,19)}…</code></span>
+        </div>
+        <div className="form-row">
+          <div className="field"><label>Target ID</label><input placeholder="T021" value={form.targetID} onChange={e => set('targetID', e.target.value)} /></div>
+          <div className="field"><label>Protein name</label><input placeholder="EGFR" value={form.proteinName} onChange={e => set('proteinName', e.target.value)} /></div>
+          <div className="field"><label>Gene symbol</label><input placeholder="EGFR" value={form.geneSymbol} onChange={e => set('geneSymbol', e.target.value)} /></div>
+          <div className="field"><label>Disease</label><input placeholder="Lung Cancer" value={form.disease} onChange={e => set('disease', e.target.value)} /></div>
+          <div className="field"><label>Confidence score</label><input type="number" step="0.01" min="0" max="1" placeholder="0.91" value={form.confidenceScore} onChange={e => set('confidenceScore', e.target.value)} /><span className="hint">0.00 – 1.00</span></div>
+          <div className="field"><label>Model used</label>
+            <select value={form.modelUsed} onChange={e => set('modelUsed', e.target.value)}>
+              <option>RandomForest</option><option>XGBoost</option><option>DeepLearning</option><option>NeuralNetwork</option><option>SVM</option>
+            </select>
+          </div>
+        </div>
+        <div className="form-actions">
+          <button className="btn btn-submit" disabled={busy} onClick={submit}>{busy ? 'writing…' : 'write to ledger'}</button>
+          <button className="btn btn-ghost" onClick={() => setForm({ targetID:'', proteinName:'', geneSymbol:'', disease:'', confidenceScore:'', modelUsed:'RandomForest' })}>clear</button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ValidatePage({ org, identity, targets, onUpdate, onRequestSignIn }) {
+  if (!identity) {
+    return (
+      <>
+        <div className="section-head"><div><div className="section-title">Validate</div><div className="section-desc">Org2 reviewers approve or reject pending targets</div></div></div>
+        <div className="locked-panel">
+          <div className="big">🔒</div>
+          No identity loaded.<br/>Load Org2MSP credentials in the wallet to continue.
+          <div><button className="cred-action" style={{marginTop:18}} onClick={onRequestSignIn}>open wallet</button></div>
+        </div>
+      </>
+    );
+  }
+
+  if (org !== 'Org2') {
+    return (
+      <>
+        <div className="section-head"><div><div className="section-title">Validate</div><div className="section-desc">Org2 reviewers approve or reject pending targets</div></div></div>
+        <div className="access-denied-panel">
+          <div className="big">⛒</div>
+          Signed in as <strong>{identity.mspId}</strong> — this MSP cannot validate targets.<br/>
+          Only Org2MSP holds endorsement rights on <code style={{fontFamily:'var(--mono)'}}>UpdateStatus</code>.
+        </div>
+      </>
+    );
+  }
+  return (
+    <>
+      <div className="section-head"><div><div className="section-title">Validation queue</div><div className="section-desc">{targets.length} target{targets.length!==1?'s':''} awaiting review</div></div></div>
+      <div className="banner ok" style={{marginBottom:22}}>
+        <span>🔓</span>
+        <span>Endorsing as <code>{identity.mspId}</code> · fingerprint <code>{identity.fingerprint.slice(0,19)}…</code></span>
+      </div>
+      {targets.length === 0 ? (
+        <div className="empty-state">queue is clear — nothing pending</div>
+      ) : (
+        <div className="queue-grid">
+          {targets.map(t => (
+            <div className="queue-card" key={t.targetID}>
+              <div className="queue-card-top">
+                <div><div className="queue-id">{t.targetID}</div><div className="queue-protein">{t.proteinName}</div></div>
+                <StatusChip status={t.status} />
+              </div>
+              <div className="queue-fields">
+                <div className="queue-field-row"><span className="k">GENE</span><span className="v">{t.geneSymbol}</span></div>
+                <div className="queue-field-row"><span className="k">DISEASE</span><span className="v">{t.disease}</span></div>
+                <div className="queue-field-row"><span className="k">CONFIDENCE</span><ConfBar value={t.confidenceScore} /></div>
+                <div className="queue-field-row"><span className="k">MODEL</span><span className="v" style={{fontWeight:400, color:'var(--ink-faint)'}}>{t.modelUsed}</span></div>
+                <div className="queue-field-row"><span className="k">SUBMITTED</span><span className="v" style={{fontWeight:400, fontSize:12}}>{timeAgo(t.timestamp)}</span></div>
+              </div>
+              <div className="queue-actions">
+                <button className="btn-approve" onClick={() => onUpdate(t.targetID, 'Validated')}>✓ approve</button>
+                <button className="btn-reject" onClick={() => onUpdate(t.targetID, 'Rejected')}>✕ reject</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function HistoryModal({ target, connStatus, onClose }) {
+  const [history, setHistory] = useState(null);
+
+  useEffect(() => {
+    if (connStatus !== 'live') {
+      setHistory([{ txID:'offline-mode', timestamp: target.timestamp, isDelete:false, record: target }]);
+      return;
+    }
+    fetch(`${API}/api/targets/${target.targetID}/history`)
+      .then(r => r.json())
+      .then(data => setHistory(Array.isArray(data) ? data : []))
+      .catch(() => setHistory([{ txID:'unavailable', timestamp: target.timestamp, isDelete:false, record: target }]));
+  }, [target, connStatus]);
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <div className="modal-top">
+          <div><div className="modal-title">{target.targetID}</div></div>
+          <button className="modal-close" onClick={onClose}>close ✕</button>
+        </div>
+        <div className="modal-sub">{target.proteinName} · {target.disease} · chain of custody</div>
+
+        {!history ? (
+          <div className="loading-state">reading history…</div>
+        ) : history.length === 0 ? (
+          <div className="empty-state">no history recorded</div>
+        ) : (
+          history.map((h, i) => (
+            <div className="chain-item" key={i}>
+              <div className={`chain-node ${h.isDelete ? 'del' : ''}`}></div>
+              <div className="chain-when">{new Date(h.timestamp).toLocaleString()}</div>
+              <div className="chain-action">{h.isDelete ? 'Deleted' : i === 0 ? 'Created' : 'Updated'}</div>
+              {h.record && <div className="chain-meta">status: {h.record.status} · confidence: {(h.record.confidenceScore*100).toFixed(0)}%</div>}
+              <div className="chain-tx">tx {typeof h.txID === 'string' ? h.txID.slice(0,40) : 'n/a'}</div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+function WalletModal({ identities, onSignIn, onClose }) {
+  const [picked, setPicked] = useState(null);
+  const [step, setStep] = useState(0); // 0=none, 1=cert loaded, 2=key unlocked, 3=verified
+  const [fingerprint, setFingerprint] = useState('');
+  const [working, setWorking] = useState(false);
+
+  const profile = picked ? CRYPTO_PROFILES[picked] : null;
+
+  const pick = (orgKey) => {
+    setPicked(orgKey);
+    setStep(0);
+    setFingerprint('');
+  };
+
+  const runStep = (n) => {
+    setWorking(true);
+    setTimeout(() => {
+      setStep(n);
+      if (n === 1) setFingerprint(fakeFingerprint(profile.certPath));
+      setWorking(false);
+    }, 550);
+  };
+
+  const finish = () => {
+    onSignIn(picked, {
+      mspId: profile.mspId,
+      fingerprint,
+      signedAt: new Date().toISOString(),
+    });
+  };
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="wallet-modal" onClick={e => e.stopPropagation()}>
+        <div className="wallet-head">
+          <div className="wallet-title">Load identity</div>
+          <div className="wallet-sub">authenticate with an organization's MSP credentials</div>
+        </div>
+
+        <div className="wallet-org-pick">
+          {['Org1', 'Org2'].map(orgKey => {
+            const p = CRYPTO_PROFILES[orgKey];
+            const cls = orgKey === 'Org1' ? 'org1' : 'org2';
+            return (
+              <button key={orgKey} className={`wallet-org-btn ${picked===orgKey ? 'selected '+cls : ''}`} onClick={() => pick(orgKey)}>
+                <span className="wob-name">{p.mspId}</span>
+                <span className="wob-role">{p.role} · {p.user}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {picked && (
+          <>
+            <div className={`cred-step ${step >= 1 ? 'done' : 'pending'}`}>
+              <span className="step-icon">{step >= 1 ? '✓' : '1'}</span>
+              <div className="step-text">
+                Load signing certificate
+                <div className="step-detail">{profile.certPath}</div>
+              </div>
+              {step < 1 && <button className="cred-action" disabled={working} onClick={() => runStep(1)}>{working ? '…' : 'load'}</button>}
+            </div>
+
+            <div className={`cred-step ${step >= 2 ? 'done' : 'pending'}`}>
+              <span className="step-icon">{step >= 2 ? '✓' : '2'}</span>
+              <div className="step-text">
+                Unlock private key
+                <div className="step-detail">{profile.keyPath}</div>
+              </div>
+              {step === 1 && <button className="cred-action" disabled={working} onClick={() => runStep(2)}>{working ? '…' : 'unlock'}</button>}
+            </div>
+
+            <div className={`cred-step ${step >= 3 ? 'done' : 'pending'}`}>
+              <span className="step-icon">{step >= 3 ? '✓' : '3'}</span>
+              <div className="step-text">
+                Verify against channel MSP
+                <div className="step-detail">{profile.caPath}</div>
+              </div>
+              {step === 2 && <button className="cred-action" disabled={working} onClick={() => runStep(3)}>{working ? '…' : 'verify'}</button>}
+            </div>
+
+            {fingerprint && (
+              <div className="fingerprint">
+                <span className="fp-label">Certificate fingerprint</span>
+                {fingerprint}
+              </div>
+            )}
+          </>
+        )}
+
+        <div className="wallet-actions">
+          <button className="wallet-cancel" onClick={onClose}>cancel</button>
+          {picked && step >= 3 && <button className="btn btn-submit" onClick={finish}>sign in as {profile.mspId}</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
